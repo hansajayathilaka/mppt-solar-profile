@@ -184,7 +184,7 @@ class WeightedCloudCoverCalculator:
         results['accounts_used'] = valid_accounts
 
         # Calculate weighted average cloud cover
-        # All cloud cover series should have the same time index
+        # All cloud cover series should have the same time index (duplicates already removed during preprocessing)
         time_index = cloud_covers[0].index
 
         weighted_cloud_cover = pd.Series(0.0, index=time_index)

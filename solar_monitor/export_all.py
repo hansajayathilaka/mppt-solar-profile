@@ -2,6 +2,7 @@ import os
 import sys
 import pandas as pd
 from solar_monitor import SolarMonitor
+from data_preprocessor import preprocess_excel_data
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from functools import partial
 import multiprocessing
@@ -71,8 +72,9 @@ def process_sheet(args):
         results['ceiling_success'] = True
         results['ceiling_points'] = len(ceiling_curve)
 
-        # Read the sheet to get all unique dates
+        # Read and preprocess the sheet to get all unique dates
         df = pd.read_excel(excel_file, sheet_name=sheet_name)
+        df = preprocess_excel_data(df)
         unique_dates = df['DATE'].unique()
         results['total_dates'] = len(unique_dates)
 

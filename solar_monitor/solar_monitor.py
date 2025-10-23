@@ -3,6 +3,7 @@ import matplotlib
 matplotlib.use('Agg')  # Use non-interactive backend for multiprocessing
 import matplotlib.pyplot as plt
 from datetime import datetime
+from data_preprocessor import preprocess_excel_data
 
 
 class SolarMonitor:
@@ -106,8 +107,9 @@ class SolarMonitor:
         pandas.Series
             A Series with time strings as index and maximum export KW values as values
         """
-        # Read the Excel file
+        # Read and preprocess the Excel file
         df = pd.read_excel(self.excel_file, sheet_name=sheet_name)
+        df = preprocess_excel_data(df)
 
         # Convert TIME column to time object
         df['TIME_OBJ'] = pd.to_datetime(df['TIME'], format='%H:%M:%S').dt.time
@@ -181,8 +183,9 @@ class SolarMonitor:
         # Get the ceiling curve first
         ceiling_curve = self.get_ceiling_curve(sheet_name, export_image=False)
 
-        # Read the Excel file
+        # Read and preprocess the Excel file
         df = pd.read_excel(self.excel_file, sheet_name=sheet_name)
+        df = preprocess_excel_data(df)
 
         # Convert TIME column to time object
         df['TIME_OBJ'] = pd.to_datetime(df['TIME'], format='%H:%M:%S').dt.time
