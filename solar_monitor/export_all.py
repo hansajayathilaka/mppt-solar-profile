@@ -103,7 +103,7 @@ def main():
     Main function to generate ceiling curves for all sheets and
     cloud cover index for every date in each sheet - in parallel.
     """
-    excel_file = "Separated_Accounts.xlsx"
+    excel_file = "dataset.xlsx"
 
     # Get CPU count for optimal parallelization
     cpu_count = multiprocessing.cpu_count()

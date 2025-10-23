@@ -30,6 +30,61 @@ from weighted_cloud_cover import WeightedCloudCoverCalculator
 from solar_monitor import SolarMonitor
 
 
+def searchable_checkbox(question, choices, custom_style):
+    """
+    Provides a searchable interface for selecting multiple items.
+    Uses autocomplete with a filtering mechanism to make selection easier with many items.
+    """
+    selected = []
+    console = Console()
+
+    while True:
+        # Display current selections
+        if selected:
+            console.print(f"\n[bold cyan]Currently selected: {len(selected)} account(s)[/bold cyan]")
+            for item in selected:
+                console.print(f"  ✓ {item}")
+
+        # Get remaining choices (exclude already selected)
+        remaining = [choice for choice in choices if choice not in selected]
+
+        if not remaining:
+            console.print("\n[bold green]All available accounts selected![/bold green]")
+            break
+
+        # Display instruction
+        console.print(f"\n[italic]Type to search ({len(remaining)} accounts remaining), or press Enter without input to finish[/italic]")
+
+        try:
+            # Use autocomplete for searching/filtering
+            account = questionary.autocomplete(
+                "Add account (Enter to finish):",
+                choices=remaining,
+                default="",
+                style=custom_style
+            ).ask()
+
+            if account:
+                selected.append(account)
+                console.print(f"[bold green]✓ Added: {account}[/bold green]")
+            else:
+                # User pressed Enter without input - finish selection
+                if selected:
+                    console.print(f"\n[bold cyan]Selection complete: {len(selected)} account(s) selected[/bold cyan]")
+                else:
+                    console.print("\n[bold red]No accounts selected.[/bold red]")
+                break
+        except (KeyboardInterrupt, EOFError):
+            # Allow user to exit by pressing Ctrl+C or other interrupts
+            if selected:
+                console.print(f"\n[bold cyan]Selection complete: {len(selected)} account(s) selected[/bold cyan]")
+            else:
+                console.print("\n[bold red]No accounts selected.[/bold red]")
+            break
+
+    return selected if selected else None
+
+
 # Custom style for questionary
 custom_style = Style([
     ('qmark', 'fg:#673ab7 bold'),
@@ -51,7 +106,7 @@ class SolarMonitorTUI:
     quick_run_config = {
         'reference_sheet': "303034105",
         'nearby_sheets': ["302223405", "303791906", "300504809", "302597702"],
-        'specific_date': "8/22/2025",
+        'specific_date': "2025-08-22",
         'power': 1,
         'min_distance': None,
         'output_dir': "output"
@@ -238,12 +293,11 @@ class SolarMonitorTUI:
         self.console.print("\n[bold cyan]═══ Step 3: Select Nearby Accounts ═══[/bold cyan]\n")
         self.console.print("[italic]Select accounts geographically close to the reference account.[/italic]\n")
 
-        nearby_sheets = questionary.checkbox(
-            "Select nearby accounts (use space to select, enter to confirm):",
+        nearby_sheets = searchable_checkbox(
+            "Select nearby accounts:",
             choices=[acc for acc in sheet_names if acc != reference_sheet],
-            default=None,
-            style=custom_style
-        ).ask()
+            custom_style=custom_style
+        )
 
         if not nearby_sheets:
             self.console.print("[bold red]No accounts selected. Operation cancelled.[/bold red]")
@@ -254,8 +308,8 @@ class SolarMonitorTUI:
         # Step 4: Get date
         self.console.print("\n[bold cyan]═══ Step 4: Analysis Date ═══[/bold cyan]\n")
         specific_date = questionary.text(
-            "Enter the date to analyze (M/D/YYYY):",
-            default="8/22/2025",
+            "Enter the date to analyze (YYYY-MM-DD):",
+            default="2025-08-22",
             style=custom_style
         ).ask()
 
@@ -640,12 +694,11 @@ class SolarMonitorTUI:
         self.console.print("\n[bold cyan]═══ Step 3: Select Nearby Accounts ═══[/bold cyan]\n")
         self.console.print("[italic]Select accounts geographically close to the target location.[/italic]\n")
 
-        nearby_sheets = questionary.checkbox(
-            "Select nearby accounts (use space to select, enter to confirm):",
+        nearby_sheets = searchable_checkbox(
+            "Select nearby accounts:",
             choices=sheet_names,
-            default=None,
-            style=custom_style
-        ).ask()
+            custom_style=custom_style
+        )
 
         if not nearby_sheets:
             self.console.print("[bold red]No accounts selected. Operation cancelled.[/bold red]")
@@ -656,8 +709,8 @@ class SolarMonitorTUI:
         # Step 4: Get date
         self.console.print("\n[bold cyan]═══ Step 4: Analysis Date ═══[/bold cyan]\n")
         specific_date = questionary.text(
-            "Enter the date to analyze (M/D/YYYY):",
-            default="8/22/2025",
+            "Enter the date to analyze (YYYY-MM-DD):",
+            default="2025-08-22",
             style=custom_style
         ).ask()
 

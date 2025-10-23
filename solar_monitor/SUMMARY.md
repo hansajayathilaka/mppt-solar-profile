@@ -189,8 +189,8 @@ solar_monitor/
 ├── solar_monitor.py                  # Core monitoring class
 ├── weighted_cloud_cover.py           # Weighted calculator (UPDATED)
 ├── generation_profile_comparison.py  # Comparison class (UPDATED)
-├── Separated_Accounts.xlsx           # Solar data
-├── selected_accounts.csv             # Account locations
+├── dataset.xlsx           # Solar data
+├── account_location_mapping.csv             # Account locations
 └── output/                           # Generated visualizations
 ```
 

@@ -10,16 +10,16 @@ class SolarMonitor:
     A class for monitoring and analyzing solar export data from Excel files.
     """
 
-    def __init__(self, excel_file="Separated_Accounts.xlsx", accounts_csv="selected_accounts.csv"):
+    def __init__(self, excel_file="dataset.xlsx", accounts_csv="account_location_mapping.csv"):
         """
         Initialize the SolarMonitor with an Excel file.
 
         Parameters:
         -----------
         excel_file : str, optional
-            Path to the Excel file (default: "Separated_Accounts.xlsx")
+            Path to the Excel file (default: "dataset.xlsx")
         accounts_csv : str, optional
-            Path to the CSV file with account coordinates (default: "selected_accounts.csv")
+            Path to the CSV file with account coordinates (default: "account_location_mapping.csv")
         """
         self.excel_file = excel_file
         self.xls = pd.ExcelFile(excel_file)
@@ -113,7 +113,7 @@ class SolarMonitor:
         df['TIME_OBJ'] = pd.to_datetime(df['TIME'], format='%H:%M:%S').dt.time
 
         # Convert DATE column to date object
-        df['DATE_OBJ'] = pd.to_datetime(df['DATE'], format='%m/%d/%Y').dt.date
+        df['DATE_OBJ'] = pd.to_datetime(df['DATE'], format='mixed', dayfirst=False).dt.date
 
         # Sort by time
         df.sort_values(by='TIME_OBJ', inplace=True)
@@ -166,7 +166,7 @@ class SolarMonitor:
         sheet_name : str
             Name of the sheet to read from the Excel file
         specific_date : str
-            The specific date to analyze (format: 'M/D/YYYY', e.g., '8/6/2025')
+            The specific date to analyze (format: 'YYYY-MM-DD', e.g., '8/6/2025')
         export_image : bool, optional
             Whether to export the plot as an image (default: False)
         image_path : str, optional
@@ -188,7 +188,7 @@ class SolarMonitor:
         df['TIME_OBJ'] = pd.to_datetime(df['TIME'], format='%H:%M:%S').dt.time
 
         # Convert DATE column to date object
-        df['DATE_OBJ'] = pd.to_datetime(df['DATE'], format='%m/%d/%Y').dt.date
+        df['DATE_OBJ'] = pd.to_datetime(df['DATE'], format='mixed', dayfirst=False).dt.date
 
         # Sort by time
         df.sort_values(by='TIME_OBJ', inplace=True)
@@ -234,7 +234,7 @@ class SolarMonitor:
 # Example usage:
 if __name__ == "__main__":
     # Initialize the monitor
-    monitor = SolarMonitor("Separated_Accounts.xlsx")
+    monitor = SolarMonitor("dataset.xlsx")
 
     # Get list of available sheets
     print("Available sheets:", monitor.get_sheet_names())
@@ -262,8 +262,8 @@ if __name__ == "__main__":
         # Get cloud cover index for a specific date
         cloud_index = monitor.get_cloud_cover_index(
             sheet_name,
-            specific_date='8/22/2025',
+            specific_date='2025-08-22',
             export_image=False
         )
-        print(f"\nCloud cover index for 8/22/2025 (first 10 values):")
+        print(f"\nCloud cover index for 2025-08-22 (first 10 values):")
         print(cloud_index.head(10))

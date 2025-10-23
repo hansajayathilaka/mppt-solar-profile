@@ -68,7 +68,7 @@ summary_table.add_column("Value", style="yellow")
 
 summary_table.add_row("Reference Account", "303034105")
 summary_table.add_row("Nearby Accounts", "302223405, 303791906, 300504809, 302597702")
-summary_table.add_row("Analysis Date", "8/22/2025")
+summary_table.add_row("Analysis Date", "2025-08-22")
 summary_table.add_row("Power Parameter", "1")
 summary_table.add_row("Min Distance", "None")
 summary_table.add_row("Output Directory", "output")

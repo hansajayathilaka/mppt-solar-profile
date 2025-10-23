@@ -12,16 +12,16 @@ class WeightedCloudCoverCalculator:
     euclidean distance from a target location.
     """
 
-    def __init__(self, excel_file="Separated_Accounts.xlsx", accounts_csv="selected_accounts.csv"):
+    def __init__(self, excel_file="dataset.xlsx", accounts_csv="account_location_mapping.csv"):
         """
         Initialize the calculator with data sources.
 
         Parameters:
         -----------
         excel_file : str, optional
-            Path to the Excel file (default: "Separated_Accounts.xlsx")
+            Path to the Excel file (default: "dataset.xlsx")
         accounts_csv : str, optional
-            Path to the CSV file with account coordinates (default: "selected_accounts.csv")
+            Path to the CSV file with account coordinates (default: "account_location_mapping.csv")
         """
         self.monitor = SolarMonitor(excel_file, accounts_csv)
         self.excel_file = excel_file
@@ -80,7 +80,7 @@ class WeightedCloudCoverCalculator:
         target_lon : float
             Target longitude
         specific_date : str
-            The specific date to analyze (format: 'M/D/YYYY', e.g., '8/6/2025')
+            The specific date to analyze (format: 'YYYY-MM-DD', e.g., '8/6/2025')
         power : int, optional
             Power parameter for inverse distance weighting (default: 2)
             Higher values give more weight to closer points
@@ -189,8 +189,9 @@ class WeightedCloudCoverCalculator:
 
         weighted_cloud_cover = pd.Series(0.0, index=time_index)
 
-        for cloud_cover, weight in zip(cloud_covers, normalized_weights):
+        for cloud_cover, weight, account in zip(cloud_covers, normalized_weights, valid_accounts):
             # Align cloud cover to the common time index
+            print(f"Processing account '{account}' for weighted average...")
             aligned_cloud_cover = cloud_cover.reindex(time_index, fill_value=np.nan)
             weighted_cloud_cover += aligned_cloud_cover * weight
 
@@ -386,13 +387,14 @@ if __name__ == "__main__":
     # Example: Calculate weighted cloud cover for a target location
     # Using some nearby accounts
     sheet_names = ["302223405", "303791906", "300504809", "302597702"]
+    sheet_names = ['300096808', '300460611', '300504809', '300620210', '300793306', '301345704', '301476208', '301602906']
    
     # Target location (somewhere in the area) (6.7878285,79.8942444)
     target_lat = 6.7878285
     target_lon = 79.8942444
 
     # Date to analyze
-    specific_date = "8/22/2025"
+    specific_date = "2025-08-22"
 
     print(f"Calculating weighted cloud cover for location ({target_lat}, {target_lon})")
     print(f"Date: {specific_date}")

@@ -45,7 +45,7 @@ The TUI guides you through:
 - View location details for each account
 
 **Step 4: Analysis Date**
-- Enter date in M/D/YYYY format
+- Enter date in YYYY-MM-DD format
 
 **Step 5: Calculation Parameters**
 - Set power parameter for distance weighting
@@ -276,8 +276,8 @@ Press Enter to continue...
 - Check system default image viewer
 
 ### Account Not Found
-- Verify account exists in `Separated_Accounts.xlsx`
-- Check `selected_accounts.csv` has location data
+- Verify account exists in `dataset.xlsx`
+- Check `account_location_mapping.csv` has location data
 - Use "View Available Accounts" to see all
 
 ## Advanced Usage
@@ -290,7 +290,7 @@ Edit `main.py` to change defaults:
 quick_run_config = {
     'reference_sheet': "303034105",
     'nearby_sheets': ["302223405", "303791906", ...],
-    'specific_date': "8/22/2025",
+    'specific_date': "2025-08-22",
     'power': 1,
     'min_distance': None,
     'output_dir': "output"

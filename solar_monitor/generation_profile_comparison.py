@@ -1,4 +1,5 @@
 import pandas as pd
+
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')  # Use non-interactive backend for multiprocessing
@@ -15,16 +16,16 @@ class GenerationProfileComparator:
     - Actual: Uses actual cloud cover index from the reference account itself
     """
 
-    def __init__(self, excel_file="Separated_Accounts.xlsx", accounts_csv="selected_accounts.csv"):
+    def __init__(self, excel_file="dataset.xlsx", accounts_csv="account_location_mapping.csv"):
         """
         Initialize the calculator with data sources.
 
         Parameters:
         -----------
         excel_file : str, optional
-            Path to the Excel file (default: "Separated_Accounts.xlsx")
+            Path to the Excel file (default: "dataset.xlsx")
         accounts_csv : str, optional
-            Path to the CSV file with account coordinates (default: "selected_accounts.csv")
+            Path to the CSV file with account coordinates (default: "account_location_mapping.csv")
         """
         self.monitor = SolarMonitor(excel_file, accounts_csv)
         self.weighted_calculator = WeightedCloudCoverCalculator(excel_file, accounts_csv)
@@ -48,7 +49,7 @@ class GenerationProfileComparator:
             List of nearby sheet names (account numbers) to use for weighted cloud cover calculation.
             Can include the reference_sheet itself.
         specific_date : str
-            The specific date to analyze (format: 'M/D/YYYY', e.g., '8/6/2025')
+            The specific date to analyze (format: 'YYYY-MM-DD', e.g., '8/6/2025')
         power : int, optional
             Power parameter for inverse distance weighting (default: 2)
         min_distance : float, optional
@@ -160,7 +161,7 @@ class GenerationProfileComparator:
         reference_sheet : str
             The sheet name (account number) for which to calculate the generation profile.
         specific_date : str
-            The specific date to analyze (format: 'M/D/YYYY', e.g., '8/6/2025')
+            The specific date to analyze (format: 'YYYY-MM-DD', e.g., '8/6/2025')
 
         Returns:
         --------
@@ -542,7 +543,7 @@ if __name__ == "__main__":
     nearby_sheets = ["302223405", "303791906", "300504809", "302597702"]
 
     # Date to analyze
-    specific_date = "8/22/2025"
+    specific_date = "2025-08-22"
 
     print(f"Calculating generation profiles for account: {reference_sheet}")
     print(f"Using {len(nearby_sheets)} nearby accounts for estimated profile\n")

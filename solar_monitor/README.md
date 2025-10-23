@@ -47,7 +47,7 @@ chmod +x main.py
 2. **Quick Mode** - Run with default settings
    - Uses predefined reference account (303034105)
    - Uses predefined nearby accounts
-   - Date: 8/22/2025
+   - Date: 2025-08-22
    - Power parameter: 1
 
 3. **View Available Accounts** - Display all accounts in a formatted table
@@ -107,7 +107,7 @@ The tool generates three visualizations in the output directory:
    - Press Enter to confirm
 
 5. Enter analysis date
-   - Format: M/D/YYYY (e.g., 8/22/2025)
+   - Format: YYYY-MM-DD (e.g., 2025-08-22)
 
 6. Configure parameters
    - Power parameter for distance weighting
@@ -126,7 +126,7 @@ The tool generates three visualizations in the output directory:
 ```python
 reference_sheet = "303034105"
 nearby_sheets = ["302223405", "303791906", "300504809", "302597702"]
-specific_date = "8/22/2025"
+specific_date = "2025-08-22"
 power = 1
 output_dir = "output"
 ```
@@ -144,8 +144,8 @@ weight = 1 / distance^power
 
 ## Data Files Required
 
-- `Separated_Accounts.xlsx` - Solar generation data
-- `selected_accounts.csv` - Account location data (lat/lon)
+- `dataset.xlsx` - Solar generation data
+- `account_location_mapping.csv` - Account location data (lat/lon)
 
 ## TUI Components
 
@@ -181,8 +181,8 @@ The comparison analysis provides:
 - Windows users: Use Windows Terminal or PowerShell
 
 ### Missing Data
-- Verify Excel file exists: `Separated_Accounts.xlsx`
-- Verify CSV file exists: `selected_accounts.csv`
+- Verify Excel file exists: `dataset.xlsx`
+- Verify CSV file exists: `account_location_mapping.csv`
 - Check account numbers exist in both files
 
 ### Image Display Issues
@@ -198,8 +198,8 @@ solar_monitor/
 ├── solar_monitor.py                     # Core monitoring class
 ├── weighted_cloud_cover.py              # Weighted cloud cover calculator
 ├── generation_profile_comparison.py     # Profile comparison and analysis
-├── Separated_Accounts.xlsx              # Solar data
-├── selected_accounts.csv                # Account locations
+├── dataset.xlsx              # Solar data
+├── account_location_mapping.csv                # Account locations
 └── output/                              # Generated visualizations
 ```
 
