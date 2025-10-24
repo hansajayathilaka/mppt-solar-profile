@@ -10,7 +10,7 @@
 #include "INA229.h"
 #include <SPI.h>
 #include <Wire.h>
-#include <DS3231.h>
+#include <RTClib.h>
 #include <SoftwareSerial.h>
 
 // Hardware Configuration
@@ -60,7 +60,7 @@ unsigned int LOG_INTERVAL = 5000; // 60000 * 15;  // 60*15 seconds (15 minute) i
 INA229 ina229(INA_SELECT_PIN, &SPI);
 
 // DS3231 RTC
-RTClib myRTC;
+RTC_DS3231 rtc;
 
 // External Serial for data transmission (TX-3, RX-2)
 SoftwareSerial extSerial(EXT_RX_PIN, EXT_TX_PIN); // RX, TX
@@ -87,6 +87,21 @@ void setup() {
   // Initialize I2C for RTC
   Wire.begin();
   delay(100);
+
+  // Initialize RTC
+  if (!rtc.begin()) {
+    Serial.println(F("ERROR: Couldn't find RTC"));
+    blinkError();
+    while(1) delay(1000);
+  }
+
+  // Check if RTC lost power and set to compile time if needed
+  if (rtc.lostPower()) {
+    Serial.println(F("RTC lost power, setting to compile time!"));
+    rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+  } else {
+    Serial.println(F("RTC is running"));
+  }
 
   // Initialize SPI
   SPI.begin();
@@ -178,6 +193,20 @@ void loop() {
     if (idx > 0) processCommand(cmd);
   }
 
+  // Check for extSerial commands
+  if (extSerial.available()) {
+    char cmd[20];
+    byte idx = 0;
+    while (extSerial.available() && idx < 19) {
+      char c = extSerial.read();
+      if (c == '\n' || c == '\r') break;
+      cmd[idx++] = toupper(c);
+      delay(2);
+    }
+    cmd[idx] = '\0';
+    if (idx > 0) processCommand(cmd);
+  }
+
   // Optional: Print current readings every 5 seconds for monitoring
   // static unsigned long last_print = 0;
   // if (millis() - last_print >= 5000) {
@@ -199,7 +228,7 @@ void logPowerData(float voltage, float current_mA, float power_mW) {
   memset(&record, 0, sizeof(DataRecord));
 
   // Get current time from RTC
-  DateTime now = myRTC.now();
+  DateTime now = rtc.now();
 
   // Fill in timestamp data
   record.timestamp = now.unixtime();
@@ -527,6 +556,77 @@ void setLogInterval(unsigned long seconds) {
 
 // ===== Serial Command Functions =====
 
+// Helper functions to print to both Serial and extSerial
+void printToBoth(const char* str) {
+  Serial.print(str);
+  extSerial.print(str);
+}
+
+void printToBoth(const __FlashStringHelper* str) {
+  Serial.print(str);
+  extSerial.print(str);
+}
+
+void printToBoth(int val) {
+  Serial.print(val);
+  extSerial.print(val);
+}
+
+void printToBoth(unsigned int val) {
+  Serial.print(val);
+  extSerial.print(val);
+}
+
+void printToBoth(long val) {
+  Serial.print(val);
+  extSerial.print(val);
+}
+
+void printToBoth(unsigned long val) {
+  Serial.print(val);
+  extSerial.print(val);
+}
+
+void printToBoth(float val, int decimals) {
+  Serial.print(val, decimals);
+  extSerial.print(val, decimals);
+}
+
+void printlnToBoth(const char* str) {
+  Serial.println(str);
+  extSerial.println(str);
+}
+
+void printlnToBoth(const __FlashStringHelper* str) {
+  Serial.println(str);
+  extSerial.println(str);
+}
+
+void printlnToBoth(int val) {
+  Serial.println(val);
+  extSerial.println(val);
+}
+
+void printlnToBoth(unsigned int val) {
+  Serial.println(val);
+  extSerial.println(val);
+}
+
+void printlnToBoth(long val) {
+  Serial.println(val);
+  extSerial.println(val);
+}
+
+void printlnToBoth(unsigned long val) {
+  Serial.println(val);
+  extSerial.println(val);
+}
+
+void printlnToBoth() {
+  Serial.println();
+  extSerial.println();
+}
+
 void processCommand(char* cmd) {
   if (strcmp(cmd, "LIST") == 0 || strcmp(cmd, "EXTRACT") == 0 || strcmp(cmd, "SEND") == 0) {
     extractAllData();
@@ -541,16 +641,17 @@ void processCommand(char* cmd) {
   } else if (strcmp(cmd, "HELP") == 0) {
     displayCommands();
   } else {
-    Serial.println(F("Unknown command. Type HELP for command list."));
+    printToBoth(cmd);
+    printlnToBoth(F("  Unknown command. Type HELP for command list."));
   }
 }
 
 void extractAllData() {
-  Serial.println(F("\n======================================"));
-  Serial.println(F("       EXTRACTING ALL DATA"));
-  Serial.println(F("======================================"));
-  Serial.println(F("CSV:Date,Time,Voltage(V),Current(A),Power(W)"));
-  Serial.println(F("--------------------------------------"));
+  printlnToBoth(F("\n======================================"));
+  printlnToBoth(F("       EXTRACTING ALL DATA"));
+  printlnToBoth(F("======================================"));
+  printlnToBoth(F("CSV:Date,Time,Voltage(V),Current(A),Power(W)"));
+  printlnToBoth(F("--------------------------------------"));
 
   uint32_t recordCount = 0;
 
@@ -565,45 +666,56 @@ void extractAllData() {
     }
   }
 
-  Serial.println(F("--------------------------------------"));
-  Serial.print(F("Total records extracted: "));
-  Serial.println(recordCount);
-  Serial.println(F("======================================\n"));
+  printlnToBoth(F("--------------------------------------"));
+  printToBoth(F("Total records extracted: "));
+  printlnToBoth(recordCount);
+  printlnToBoth(F("======================================\n"));
 }
 
 void eraseAllData() {
-  Serial.println(F("\n*** WARNING: ERASING ALL DATA ***"));
-  Serial.println(F("This will delete all stored records!"));
-  Serial.println(F("Type YES to confirm or anything else to cancel:"));
+  printlnToBoth(F("\n*** WARNING: ERASING ALL DATA ***"));
+  printlnToBoth(F("This will delete all stored records!"));
+  printlnToBoth(F("Type YES to confirm or anything else to cancel:"));
 
-  // Wait for confirmation
+  // Wait for confirmation from either Serial or extSerial
   unsigned long startTime = millis();
-  while (!Serial.available() && (millis() - startTime < 10000)) {
+  while (!Serial.available() && !extSerial.available() && (millis() - startTime < 10000)) {
     delay(100);
   }
 
-  if (!Serial.available()) {
-    Serial.println(F("Timeout - operation cancelled"));
+  if (!Serial.available() && !extSerial.available()) {
+    printlnToBoth(F("Timeout - operation cancelled"));
     return;
   }
 
   char confirmation[10];
   byte idx = 0;
-  while (Serial.available() && idx < 9) {
-    char c = Serial.read();
-    if (c == '\n' || c == '\r') break;
-    confirmation[idx++] = toupper(c);
-    delay(2);
+
+  // Read from whichever serial port has data
+  if (Serial.available()) {
+    while (Serial.available() && idx < 9) {
+      char c = Serial.read();
+      if (c == '\n' || c == '\r') break;
+      confirmation[idx++] = toupper(c);
+      delay(2);
+    }
+  } else if (extSerial.available()) {
+    while (extSerial.available() && idx < 9) {
+      char c = extSerial.read();
+      if (c == '\n' || c == '\r') break;
+      confirmation[idx++] = toupper(c);
+      delay(2);
+    }
   }
   confirmation[idx] = '\0';
 
   if (strcmp(confirmation, "YES") != 0) {
-    Serial.println(F("Operation cancelled"));
+    printlnToBoth(F("Operation cancelled"));
     return;
   }
 
-  Serial.println(F("\nErasing flash memory..."));
-  Serial.println(F("This may take a while..."));
+  printlnToBoth(F("\nErasing flash memory..."));
+  printlnToBoth(F("This may take a while..."));
 
   // Calculate how many sectors to erase
   uint32_t sectorsToErase = (currentAddress / SECTOR_SIZE) + 1;
@@ -614,7 +726,7 @@ void eraseAllData() {
 
     // Progress indication
     if (s % 5 == 0) {
-      Serial.print(F("."));
+      printToBoth(F("."));
       digitalWrite(LED_PIN, !digitalRead(LED_PIN));
     }
   }
@@ -627,91 +739,92 @@ void eraseAllData() {
   totalRecords = 0;
   memoryFull = false;
 
-  Serial.println(F("\n\n*** ERASE COMPLETE ***"));
-  Serial.println(F("All data has been cleared!"));
-  Serial.println(F("Memory reset to initial state.\n"));
+  printlnToBoth(F("\n\n*** ERASE COMPLETE ***"));
+  printlnToBoth(F("All data has been cleared!"));
+  printlnToBoth(F("Memory reset to initial state.\n"));
 }
 
 void showStatus() {
-  Serial.println(F("\n======================================"));
-  Serial.println(F("       SYSTEM STATUS"));
-  Serial.println(F("======================================"));
+  printlnToBoth(F("\n======================================"));
+  printlnToBoth(F("       SYSTEM STATUS"));
+  printlnToBoth(F("======================================"));
 
   // Get current RTC time
-  DateTime now = myRTC.now();
-  Serial.print(F("Current Time: "));
-  Serial.print(now.year());
-  Serial.print(F("-"));
-  if (now.month() < 10) Serial.print(F("0"));
-  Serial.print(now.month());
-  Serial.print(F("-"));
-  if (now.day() < 10) Serial.print(F("0"));
-  Serial.print(now.day());
-  Serial.print(F(" "));
-  if (now.hour() < 10) Serial.print(F("0"));
-  Serial.print(now.hour());
-  Serial.print(F(":"));
-  if (now.minute() < 10) Serial.print(F("0"));
-  Serial.print(now.minute());
-  Serial.print(F(":"));
-  if (now.second() < 10) Serial.print(F("0"));
-  Serial.println(now.second());
+  DateTime now = rtc.now();
+  printToBoth(F("Current Time: "));
+  printToBoth((int)now.year());
+  printToBoth(F("-"));
+  if (now.month() < 10) printToBoth(F("0"));
+  printToBoth((int)now.month());
+  printToBoth(F("-"));
+  if (now.day() < 10) printToBoth(F("0"));
+  printToBoth((int)now.day());
+  printToBoth(F(" "));
+  if (now.hour() < 10) printToBoth(F("0"));
+  printToBoth((int)now.hour());
+  printToBoth(F(":"));
+  if (now.minute() < 10) printToBoth(F("0"));
+  printToBoth((int)now.minute());
+  printToBoth(F(":"));
+  if (now.second() < 10) printToBoth(F("0"));
+  printlnToBoth((int)now.second());
 
-  Serial.println(F("--------------------------------------"));
-  Serial.print(F("Total Records: "));
-  Serial.println(totalRecords);
-  Serial.print(F("Current Address: 0x"));
+  printlnToBoth(F("--------------------------------------"));
+  printToBoth(F("Total Records: "));
+  printlnToBoth(totalRecords);
+  printToBoth(F("Current Address: 0x"));
   Serial.println(currentAddress, HEX);
-  Serial.print(F("Current Sector: "));
-  Serial.println(currentSector);
-  Serial.print(F("Memory Used: "));
-  Serial.print((currentAddress * 100) / FLASH_SIZE);
-  Serial.println(F("%"));
-  Serial.print(F("Bytes Used: "));
-  Serial.print(currentAddress);
-  Serial.print(F(" / "));
-  Serial.println(FLASH_SIZE);
-  Serial.print(F("Memory Full: "));
-  Serial.println(memoryFull ? F("YES") : F("NO"));
-  Serial.print(F("Max Capacity: "));
-  Serial.print(FLASH_SIZE / RECORD_SIZE);
-  Serial.println(F(" records"));
-  Serial.print(F("Remaining: "));
-  Serial.print((FLASH_SIZE - currentAddress) / RECORD_SIZE);
-  Serial.println(F(" records"));
-  Serial.print(F("Log Interval: "));
-  Serial.print(LOG_INTERVAL / 1000);
-  Serial.println(F(" seconds"));
-  Serial.println(F("======================================\n"));
+  extSerial.println(currentAddress, HEX);
+  printToBoth(F("Current Sector: "));
+  printlnToBoth(currentSector);
+  printToBoth(F("Memory Used: "));
+  printToBoth((int)((currentAddress * 100) / FLASH_SIZE));
+  printlnToBoth(F("%"));
+  printToBoth(F("Bytes Used: "));
+  printToBoth(currentAddress);
+  printToBoth(F(" / "));
+  printlnToBoth(FLASH_SIZE);
+  printToBoth(F("Memory Full: "));
+  printlnToBoth(memoryFull ? F("YES") : F("NO"));
+  printToBoth(F("Max Capacity: "));
+  printToBoth(FLASH_SIZE / RECORD_SIZE);
+  printlnToBoth(F(" records"));
+  printToBoth(F("Remaining: "));
+  printToBoth((FLASH_SIZE - currentAddress) / RECORD_SIZE);
+  printlnToBoth(F(" records"));
+  printToBoth(F("Log Interval: "));
+  printToBoth(LOG_INTERVAL / 1000);
+  printlnToBoth(F(" seconds"));
+  printlnToBoth(F("======================================\n"));
 }
 
 void showFlashInfo() {
-  Serial.println(F("\n======================================"));
-  Serial.println(F("       FLASH MEMORY INFO"));
-  Serial.println(F("======================================"));
-  Serial.print(F("Flash Size: "));
-  Serial.print(FLASH_SIZE / 1024);
-  Serial.println(F(" KB"));
-  Serial.print(F("Sector Size: "));
-  Serial.print(SECTOR_SIZE);
-  Serial.println(F(" bytes"));
-  Serial.print(F("Page Size: "));
-  Serial.print(PAGE_SIZE);
-  Serial.println(F(" bytes"));
-  Serial.print(F("Record Size: "));
-  Serial.print(RECORD_SIZE);
-  Serial.println(F(" bytes"));
-  Serial.print(F("Max Records: "));
-  Serial.print(FLASH_SIZE / RECORD_SIZE);
-  Serial.println(F(" records"));
-  Serial.println(F("======================================\n"));
+  printlnToBoth(F("\n======================================"));
+  printlnToBoth(F("       FLASH MEMORY INFO"));
+  printlnToBoth(F("======================================"));
+  printToBoth(F("Flash Size: "));
+  printToBoth(FLASH_SIZE / 1024);
+  printlnToBoth(F(" KB"));
+  printToBoth(F("Sector Size: "));
+  printToBoth(SECTOR_SIZE);
+  printlnToBoth(F(" bytes"));
+  printToBoth(F("Page Size: "));
+  printToBoth(PAGE_SIZE);
+  printlnToBoth(F(" bytes"));
+  printToBoth(F("Record Size: "));
+  printToBoth(RECORD_SIZE);
+  printlnToBoth(F(" bytes"));
+  printToBoth(F("Max Records: "));
+  printToBoth(FLASH_SIZE / RECORD_SIZE);
+  printlnToBoth(F(" records"));
+  printlnToBoth(F("======================================\n"));
 }
 
 void verifyAllData() {
-  Serial.println(F("\n======================================"));
-  Serial.println(F("       DATA VERIFICATION"));
-  Serial.println(F("======================================"));
-  Serial.println(F("Checking all records...\n"));
+  printlnToBoth(F("\n======================================"));
+  printlnToBoth(F("       DATA VERIFICATION"));
+  printlnToBoth(F("======================================"));
+  printlnToBoth(F("Checking all records...\n"));
 
   uint32_t validCount = 0;
   uint32_t invalidCount = 0;
@@ -727,42 +840,43 @@ void verifyAllData() {
       validCount++;
     } else {
       invalidCount++;
-      Serial.print(F("CORRUPT RECORD at address 0x"));
+      printToBoth(F("CORRUPT RECORD at address 0x"));
       Serial.println(addr, HEX);
+      extSerial.println(addr, HEX);
     }
   }
 
-  Serial.println(F("\n--------------------------------------"));
-  Serial.print(F("Valid Records: "));
-  Serial.println(validCount);
-  Serial.print(F("Invalid Records: "));
-  Serial.println(invalidCount);
-  Serial.print(F("Empty Slots: "));
-  Serial.println(emptyCount);
-  Serial.print(F("Total Scanned: "));
-  Serial.println(validCount + invalidCount + emptyCount);
+  printlnToBoth(F("\n--------------------------------------"));
+  printToBoth(F("Valid Records: "));
+  printlnToBoth(validCount);
+  printToBoth(F("Invalid Records: "));
+  printlnToBoth(invalidCount);
+  printToBoth(F("Empty Slots: "));
+  printlnToBoth(emptyCount);
+  printToBoth(F("Total Scanned: "));
+  printlnToBoth(validCount + invalidCount + emptyCount);
 
   if (invalidCount == 0) {
-    Serial.println(F("\nStatus: ALL DATA OK"));
+    printlnToBoth(F("\nStatus: ALL DATA OK"));
   } else {
-    Serial.println(F("\nStatus: DATA CORRUPTION DETECTED!"));
+    printlnToBoth(F("\nStatus: DATA CORRUPTION DETECTED!"));
   }
-  Serial.println(F("======================================\n"));
+  printlnToBoth(F("======================================\n"));
 }
 
 void displayCommands() {
-  Serial.println(F("\n======================================"));
-  Serial.println(F("       AVAILABLE COMMANDS"));
-  Serial.println(F("======================================"));
-  Serial.println(F("LIST     - Extract and transmit all data"));
-  Serial.println(F("CLEAR    - Erase all data (requires confirmation)"));
-  Serial.println(F("STATUS   - Show system status"));
-  Serial.println(F("INFO     - Show flash memory info"));
-  Serial.println(F("VERIFY   - Verify data integrity"));
-  Serial.println(F("HELP     - Display this menu"));
-  Serial.println(F("--------------------------------------"));
-  Serial.println(F("External Device: TX-3/RX-2 @ 9600 baud"));
-  Serial.println(F("Data is automatically transmitted after"));
-  Serial.println(F("each log in CSV format"));
-  Serial.println(F("======================================\n"));
+  printlnToBoth(F("\n======================================"));
+  printlnToBoth(F("       AVAILABLE COMMANDS"));
+  printlnToBoth(F("======================================"));
+  printlnToBoth(F("LIST     - Extract and transmit all data"));
+  printlnToBoth(F("CLEAR    - Erase all data (requires confirmation)"));
+  printlnToBoth(F("STATUS   - Show system status"));
+  printlnToBoth(F("INFO     - Show flash memory info"));
+  printlnToBoth(F("VERIFY   - Verify data integrity"));
+  printlnToBoth(F("HELP     - Display this menu"));
+  printlnToBoth(F("--------------------------------------"));
+  printlnToBoth(F("External Device: TX-3/RX-2 @ 9600 baud"));
+  printlnToBoth(F("Data is automatically transmitted after"));
+  printlnToBoth(F("each log in CSV format"));
+  printlnToBoth(F("======================================\n"));
 }
