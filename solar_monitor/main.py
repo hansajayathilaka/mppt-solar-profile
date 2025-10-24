@@ -104,12 +104,12 @@ class SolarMonitorTUI:
     """Rich-based Text User Interface for Solar Monitor"""
 
     quick_run_config = {
-        'reference_sheet': "303034105",
-        'nearby_sheets': ["302223405", "303791906", "300504809", "302597702"],
+        'reference_sheet': "302212405",
+        'nearby_sheets': ["300793306", "300620210", "300504809", "300460611"],
         'specific_date': "2025-08-22",
         'power': 1,
         'min_distance': None,
-        'output_dir': "output"
+        'output_dir': "results"
     }
 
     def __init__(self):
@@ -551,7 +551,7 @@ class SolarMonitorTUI:
             self.console.print("[bold cyan]Checking if data exists for the selected date...[/bold cyan]\n")
             try:
                 self.monitor.get_cloud_cover_index(
-                    reference_sheet=config['reference_sheet'],
+                    sheet_name=config['reference_sheet'],
                     specific_date=config['specific_date'],
                     export_image=False
                 )

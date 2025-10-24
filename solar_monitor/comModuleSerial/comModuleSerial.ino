@@ -19,7 +19,7 @@ void setup() {
 void loop() {
   // Check if data is available from comModuleSerial and forward to Serial Monitor
   if (comModuleSerial.available()) {
-    char received = comModuleSerial.read();
+    char received = comModuleSerial.read(); 
     Serial.print(received);
   }
 

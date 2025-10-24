@@ -305,8 +305,6 @@ class GenerationProfileComparator:
         output_path : str, optional
             Path to save the plot
         """
-        from matplotlib.ticker import MaxNLocator
-
         fig = plt.figure(figsize=(16, 10))
 
         # Create a 2x1 grid of subplots (vertical alignment)
@@ -318,24 +316,29 @@ class GenerationProfileComparator:
         estimated_total = comparison['estimated_total']
         actual_total = comparison['actual_total']
 
+        # Use the same index for both plots - use actual generation index as reference
+        # This ensures both x-axes are aligned
+        common_index = actual_gen.index
+
         # Subplot 1: Generation Profile Comparison (top)
         ax1 = fig.add_subplot(gs[0, 0])
 
-        # Plot actual generation profile
-        ax1.fill_between(actual_gen.index,
+        # Plot actual generation profile using numeric positions
+        ax1.fill_between(range(len(common_index)),
                         actual_gen.values,
                         alpha=0.2, color='blue', label='Actual Generation Profile (Area)')
-        ax1.plot(actual_gen.index,
+        ax1.plot(range(len(common_index)),
                 actual_gen.values,
                 color='blue', linewidth=2,
                 label='Actual Generation Profile')
 
-        # Plot estimated generation profile
-        ax1.fill_between(estimated_gen.index,
-                        estimated_gen.values,
+        # Plot estimated generation profile aligned to common index using numeric positions
+        estimated_gen_aligned = estimated_gen.reindex(common_index)
+        ax1.fill_between(range(len(common_index)),
+                        estimated_gen_aligned.values,
                         alpha=0.2, color='green', label='Estimated Generation Profile (Area)')
-        ax1.plot(estimated_gen.index,
-                estimated_gen.values,
+        ax1.plot(range(len(common_index)),
+                estimated_gen_aligned.values,
                 color='green', linewidth=2, linestyle='--',
                 label='Estimated Generation Profile')
 
@@ -360,29 +363,35 @@ class GenerationProfileComparator:
         ax1.legend(loc='upper right', fontsize=10)
         ax1.grid(True, alpha=0.3)
 
-        # Reduce number of x-ticks and rotate labels
-        ax1.xaxis.set_major_locator(MaxNLocator(nbins=26))
-        plt.setp(ax1.xaxis.get_majorticklabels(), rotation=45, ha='right')
+        # Set x-axis ticks and labels to match common_index
+        step = max(1, len(common_index) // 26)  # Show ~26 ticks max
+        tick_positions = range(0, len(common_index), step)
+        tick_labels = [common_index[i] if i < len(common_index) else '' for i in tick_positions]
+        ax1.set_xticks(tick_positions)
+        ax1.set_xticklabels(tick_labels, rotation=45, ha='right')
 
         # Subplot 2: Error Plot (bottom)
         ax2 = fig.add_subplot(gs[1, 0])
 
-        # Plot error (estimated - actual)
+        # Align error to common index
+        error_aligned = error.reindex(common_index)
+
+        # Plot error (estimated - actual) using numeric positions
         # Use interpolate=True to ensure proper coloring at transitions
-        ax2.fill_between(error.index,
-                        error.values,
+        ax2.fill_between(range(len(common_index)),
+                        error_aligned.values,
                         0,
-                        where=(error.values >= 0),
+                        where=(error_aligned.values >= 0),
                         alpha=0.3, color='red', label='Overestimation',
                         interpolate=True)
-        ax2.fill_between(error.index,
-                        error.values,
+        ax2.fill_between(range(len(common_index)),
+                        error_aligned.values,
                         0,
-                        where=(error.values < 0),
+                        where=(error_aligned.values < 0),
                         alpha=0.3, color='orange', label='Underestimation',
                         interpolate=True)
-        ax2.plot(error.index,
-                error.values,
+        ax2.plot(range(len(common_index)),
+                error_aligned.values,
                 color='darkred', linewidth=2,
                 label='Error (Estimated - Actual)')
 
@@ -410,9 +419,9 @@ class GenerationProfileComparator:
         ax2.legend(loc='upper right', fontsize=10)
         ax2.grid(True, alpha=0.3)
 
-        # Reduce number of x-ticks and rotate labels
-        ax2.xaxis.set_major_locator(MaxNLocator(nbins=26))
-        plt.setp(ax2.xaxis.get_majorticklabels(), rotation=45, ha='right')
+        # Set x-axis ticks and labels to match common_index
+        ax2.set_xticks(tick_positions)
+        ax2.set_xticklabels(tick_labels, rotation=45, ha='right')
 
         plt.tight_layout()
         plt.savefig(output_path, dpi=300, bbox_inches='tight')
@@ -430,34 +439,32 @@ class GenerationProfileComparator:
         output_path : str, optional
             Path to save the plot image (default: "estimated_generation_profile_plot.png")
         """
-        from matplotlib.ticker import MaxNLocator
-
         fig = plt.figure(figsize=(16, 10))
 
         # Create a 2x1 grid of subplots (vertical alignment)
         # Increase hspace to prevent overlap between legend and title
         gs = fig.add_gridspec(2, 1, hspace=0.4, wspace=0.3)
 
-        # Calculate statistics
-        gen_total = results['generation_profile'].sum()
+        # Use the same index for both plots - use generation profile index as reference
+        # This ensures both x-axes are aligned
+        common_index = results['generation_profile'].index
 
         # Subplot 1: Weighted Cloud Cover Index (top)
         ax1 = fig.add_subplot(gs[0, 0])
 
-        # Use the same index as the generation profile for consistency
-        generation_index = results['generation_profile'].index
-        weighted_cloud_cover_aligned = results['weighted_cloud_cover'].reindex(generation_index)
+        # Align weighted cloud cover to common index
+        weighted_cloud_cover_aligned = results['weighted_cloud_cover'].reindex(common_index)
 
-        # Plot individual account cloud covers
+        # Plot individual account cloud covers using numeric positions
         for account in results['cloud_cover_details']['accounts_used']:
             cloud_cover = results['cloud_cover_details']['cloud_cover_data'][account]
             weight = results['cloud_cover_details']['weights'][account]
-            cloud_cover_aligned = cloud_cover.reindex(generation_index)
-            ax1.plot(generation_index, cloud_cover_aligned.values,
+            cloud_cover_aligned = cloud_cover.reindex(common_index)
+            ax1.plot(range(len(common_index)), cloud_cover_aligned.values,
                     alpha=0.3, linewidth=1, label=f"{account} (w={weight:.3f})")
 
-        # Plot weighted average
-        ax1.plot(generation_index,
+        # Plot weighted average using numeric positions
+        ax1.plot(range(len(common_index)),
                 weighted_cloud_cover_aligned.values,
                 color='blue', linewidth=3, label='Weighted Avg Cloud Cover', zorder=10)
 
@@ -469,24 +476,27 @@ class GenerationProfileComparator:
         ax1.grid(True, alpha=0.3)
         ax1.set_ylim(0, 1.1)
 
-        # Reduce number of x-ticks and rotate labels
-        ax1.xaxis.set_major_locator(MaxNLocator(nbins=26))
-        plt.setp(ax1.xaxis.get_majorticklabels(), rotation=45, ha='right')
+        # Set x-axis ticks and labels to match common_index
+        step = max(1, len(common_index) // 26)  # Show ~26 ticks max
+        tick_positions = range(0, len(common_index), step)
+        tick_labels = [common_index[i] if i < len(common_index) else '' for i in tick_positions]
+        ax1.set_xticks(tick_positions)
+        ax1.set_xticklabels(tick_labels, rotation=45, ha='right')
 
         # Subplot 2: Estimated Generation Profile (bottom)
         ax2 = fig.add_subplot(gs[1, 0])
 
-        # Use the same index for both plots for consistency
-        ceiling_curve_aligned = results['ceiling_curve'].reindex(generation_index)
+        # Align ceiling curve to the same common index
+        ceiling_curve_aligned = results['ceiling_curve'].reindex(common_index)
 
-        ax2.fill_between(generation_index,
+        ax2.fill_between(range(len(common_index)),
                         results['generation_profile'].values,
                         alpha=0.3, color='green', label='Estimated Generation Profile (Area)')
-        ax2.plot(generation_index,
+        ax2.plot(range(len(common_index)),
                 results['generation_profile'].values,
                 color='darkgreen', linewidth=2,
                 label='Estimated Generation Profile')
-        ax2.plot(generation_index,
+        ax2.plot(range(len(common_index)),
                 ceiling_curve_aligned.values,
                 color='red', linewidth=2, linestyle='--', alpha=0.7,
                 label='Ceiling Curve')
@@ -499,9 +509,12 @@ class GenerationProfileComparator:
         ax2.legend(loc='upper right', fontsize=10)
         ax2.grid(True, alpha=0.3)
 
-        # Reduce number of x-ticks and rotate labels
-        ax2.xaxis.set_major_locator(MaxNLocator(nbins=26))
-        plt.setp(ax2.xaxis.get_majorticklabels(), rotation=45, ha='right')
+        # Set x-axis ticks and labels to match common_index
+        step = max(1, len(common_index) // 26)  # Show ~26 ticks max
+        tick_positions = range(0, len(common_index), step)
+        tick_labels = [common_index[i] if i < len(common_index) else '' for i in tick_positions]
+        ax2.set_xticks(tick_positions)
+        ax2.set_xticklabels(tick_labels, rotation=45, ha='right')
 
         plt.tight_layout()
         plt.savefig(output_path, dpi=300, bbox_inches='tight')
