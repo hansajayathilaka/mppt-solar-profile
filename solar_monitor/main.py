@@ -104,19 +104,19 @@ class SolarMonitorTUI:
     """Rich-based Text User Interface for Solar Monitor"""
 
     quick_run_config = {
-        'reference_sheet': "302212405",
-        'nearby_sheets': ["300793306", "300620210", "300504809", "300460611"],
-        'specific_date': "2025-08-22",
+        'reference_sheet': "701309510",
+        'nearby_sheets': ["704468105", "702349307", "707936207", "700192405"],
+        'specific_date': "2025-11-27",
         'power': 1,
         'min_distance': None,
-        'output_dir': "results"
+        'output_dir': "results-2025-11-27"
     }
 
-    def __init__(self):
+    def __init__(self, excel_file="data\Book4.xlsx", accounts_csv="data\HOUSE DEVICE MAPPING.csv"):
         self.console = Console()
-        self.comparator = GenerationProfileComparator()
-        self.monitor = SolarMonitor()
-        self.weighted_calculator = WeightedCloudCoverCalculator()
+        self.comparator = GenerationProfileComparator(excel_file=excel_file, accounts_csv=accounts_csv)
+        self.monitor = SolarMonitor(excel_file=excel_file, accounts_csv=accounts_csv)
+        self.weighted_calculator = WeightedCloudCoverCalculator(excel_file=excel_file, accounts_csv=accounts_csv)
 
     def show_banner(self):
         """Display application banner"""
@@ -940,7 +940,7 @@ class SolarMonitorTUI:
 
 def main():
     """Main entry point"""
-    tui = SolarMonitorTUI()
+    tui = SolarMonitorTUI(excel_file="data/final111.xlsx", accounts_csv="data/HOUSE DEVICE MAPPING.csv")
     try:
         tui.main_menu()
     except KeyboardInterrupt:

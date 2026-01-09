@@ -276,7 +276,7 @@ class WeightedCloudCoverCalculator:
 
         ax1.set_xlabel('Time', fontsize=12)
         ax1.set_ylabel('Cloud Cover Index', fontsize=12)
-        ax1.set_title(f'Weighted Cloud Cover Index for Target Location\n' +
+        ax1.set_title(f'Estimated Clear Sky Index for Target Location\n' +
                      f"Date: {results['date']}, " +
                      f"Target: ({results['target_location']['latitude']:.4f}, {results['target_location']['longitude']:.4f})",
                      fontsize=14, fontweight='bold')

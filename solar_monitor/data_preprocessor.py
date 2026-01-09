@@ -29,6 +29,15 @@ def preprocess_excel_data(df):
     if df.empty:
         return df
 
+    # Drop rows with empty or null TIME
+    initial_count = len(df)
+    df = df.dropna(subset=['TIME'])
+    # Filter out empty strings
+    df = df[df['TIME'].astype(str).str.strip() != '']
+    
+    if len(df) < initial_count:
+        print(f"Info: Dropped {initial_count - len(df)} rows with missing or empty TIME.")
+    
     # Create temporary TIME_OBJ and DATE_OBJ columns for duplicate detection
     df['TIME_OBJ'] = pd.to_datetime(df['TIME'], format='%H:%M:%S').dt.time
     df['DATE_OBJ'] = pd.to_datetime(df['DATE'], format='mixed', dayfirst=False).dt.date

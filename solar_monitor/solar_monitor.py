@@ -111,12 +111,6 @@ class SolarMonitor:
         df = pd.read_excel(self.excel_file, sheet_name=sheet_name)
         df = preprocess_excel_data(df)
 
-        # Convert TIME column to time object
-        df['TIME_OBJ'] = pd.to_datetime(df['TIME'], format='%H:%M:%S').dt.time
-
-        # Convert DATE column to date object
-        df['DATE_OBJ'] = pd.to_datetime(df['DATE'], format='mixed', dayfirst=False).dt.date
-
         # Sort by time
         df.sort_values(by='TIME_OBJ', inplace=True)
 
@@ -132,7 +126,7 @@ class SolarMonitor:
             plt.figure(figsize=(12, 6))
 
             # Plot overlapping line charts for each date
-            for date, group in df.groupby('DATE'):
+            for date, group in df.groupby('DATE_OBJ'):
                 time_str = group['TIME_OBJ'].apply(lambda t: t.strftime('%H:%M:%S'))
                 plt.plot(time_str, group['AVG._EXPORT_KW (kW)'], label=str(date), alpha=0.5)
 
@@ -187,17 +181,12 @@ class SolarMonitor:
         df = pd.read_excel(self.excel_file, sheet_name=sheet_name)
         df = preprocess_excel_data(df)
 
-        # Convert TIME column to time object
-        df['TIME_OBJ'] = pd.to_datetime(df['TIME'], format='%H:%M:%S').dt.time
-
-        # Convert DATE column to date object
-        df['DATE_OBJ'] = pd.to_datetime(df['DATE'], format='mixed', dayfirst=False).dt.date
-
         # Sort by time
         df.sort_values(by='TIME_OBJ', inplace=True)
 
         # Filter the dataframe for the specific date
-        curve_for_date = df[df['DATE'] == specific_date]
+        target_date = pd.to_datetime(specific_date).date()
+        curve_for_date = df[df['DATE_OBJ'] == target_date]
 
         if curve_for_date.empty:
             raise ValueError(f"No data found for sheet: {sheet_name}, date: {specific_date}")
@@ -237,7 +226,7 @@ class SolarMonitor:
 # Example usage:
 if __name__ == "__main__":
     # Initialize the monitor
-    monitor = SolarMonitor("dataset.xlsx")
+    monitor = SolarMonitor("data/ALLHOUSESDATASET.xlsx")
 
     # Get list of available sheets
     print("Available sheets:", monitor.get_sheet_names())
